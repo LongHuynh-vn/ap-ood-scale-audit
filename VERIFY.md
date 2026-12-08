@@ -4,8 +4,8 @@ Decision rung R4: 20,000 XSum training documents, 512 tokens, batch 192, shuffle
 
 ## What survived
 
-- **Quote style, Daily Mail side (arms A and B).** Resetting `'...'` as `"..."` lowers Daily Mail AUROC from 0.965 to 0.867 for arm A (9.9 pp, interval 8.6 to 11.1) and FPR95 from about 16% to about 54%. Daily Mail articles with no speech marks in the input score 0.88 without any edit, close to swapped ones (0.87). Replicated on R3 (11.0 pp).
-- **Quote style, BBC side (arm A only).** Of 806 BBC test articles reset with `'...'`, 53 to 63% are rejected, against 5% as released. Placebo edits of the same size reach 11% (curly double quotes) and 21% (semicolons), so about 42 to 52 pp belong to the quote convention (28 pp if measured against deleting the marks, which gives 35%). The summariser's output quality is unchanged on 300 of them.
+- **Quote style, Daily Mail side (arms A and B).** Resetting `'...'` as `"..."` lowers Daily Mail AUROC from 0.965 to 0.867 for arm A (9.9 pp, interval 8.6 to 11.1) and FPR95 from about 16% to about 54%. In a post-hoc natural control, Daily Mail articles with no speech marks in the input score 0.88 without any edit, close to swapped ones (0.87). Replicated on R3 (11.0 pp, post-hoc rung).
+- **Quote style, BBC side (arm A only).** Of 806 quote-bearing BBC test articles reset with `'...'`, 53 to 63% are rejected, against 5% as released (pre-planned swap). In post-hoc follow-ups added after `PLAN.md`, placebo edits of the same size reach 11% (curly double quotes) and 21% (semicolons), so about 42 to 52 pp belong to the quote convention (28 pp if measured against deleting the marks, which gives 35%), and the summariser's output quality is unchanged on 300 of them.
 - **Builder spaces are irrelevant**: -0.17 pp on R4, within -0.3 to +0.2 pp on every rung and arm.
 
 ## What died or changed
@@ -44,6 +44,7 @@ The three BBC articles are rejected after the swap under all three seeds. Full i
 - R0 to R3 sample batches with replacement, which upstream does not. The R3epoch control shows that this cost arm B about 3 pp on R3.
 - The rejection rate depends on a threshold from 500 calibration documents, hence "between a half and two thirds".
 - One of the paper's four OOD sets. If only its CNN/DM column moved as it does here, the paper's mean FPR95 would go from about 5 to about 14, still well ahead of the next method (27.84). That is an extrapolation, not a measurement.
-- The outlier-exposure contrast uses 3,000 C4 documents taken in stream order and half the batch, so it is a pointer only.
+- The outlier-exposure contrast uses 3,000 C4 documents taken in stream order and half the batch, and was scored on the test-set variants rather than validation (a deviation from `PLAN.md`), so it is a pointer only and enters no verdict.
+- The placebo edits, Daily Mail natural control, attention attribution, Pegasus-XSum summary check, intermediate quote rungs (R1 to R3) and ladder controls (`R3epoch`, `R3cpu`) were all added after `PLAN.md` was written; see `README.md` for the full list.
 - The CNN and Daily Mail blocks of the test split are identified by row position and confirmed by a dateline cue, not by publisher metadata.
 - The Daily Mail swap converts 11,167 marks (leaving 34 stray marks and 55 `s'` possessives inside quotes) and misreads rare nested single-in-single quotes; on the BBC round-trip check it restores 99.6% of true marks (10,168 of 10,210; 42 missed) and preserves all 5,082 internal apostrophes (and all 7,270 on Daily Mail).

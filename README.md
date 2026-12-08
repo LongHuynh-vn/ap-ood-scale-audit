@@ -7,7 +7,7 @@ In an earlier small run (1,200 training documents, 192 tokens, batch 64) I had s
 ## Short answer
 
 1. **The optimizer effect does not carry to scale.** A small initialisation (`init_std=1/sqrt(D), beta=2`) beats the paper's setting (`init_std=1, beta=0.25`) by 3.6 to 5.2 pp AUROC when only 1,200 training documents are available. With 20,000 documents it is erratic at batch 64 and ties at batch 192 (0.966 against 0.966). There is nothing to report upstream.
-2. **The quote-style effect holds and grows.** With 20,000 training documents the paper's setting detects Daily Mail largely through its single speech quotes. Resetting `'...'` as `"..."` in Daily Mail, and nothing else, lowers AUROC from 0.965 to 0.867 and raises FPR95 from about 16% to about 54%. Resetting `"..."` as `'...'` in the 806 quote-bearing BBC test articles makes the detector reject between a half and two thirds of them (5% before; 45% to 54% across all 1,000 BBC test articles, from 5% to 7% before), while the summariser writes summaries of unchanged quality.
+2. **The quote-style effect holds and grows.** With 20,000 training documents the paper's setting detects Daily Mail largely through its single speech quotes. Resetting `'...'` as `"..."` in Daily Mail, and nothing else, lowers AUROC from 0.965 to 0.867 and raises FPR95 from about 16% to about 54%. Resetting `"..."` as `'...'` in the 806 quote-bearing BBC test articles makes the detector reject 53% to 63% of them, depending on how the 5% threshold is set (about 5% before). Across all 1,000 BBC test articles it rejects 45% to 54%, against 5% to 7% before, while the summariser writes summaries of unchanged quality.
 3. **The spaces that the Hugging Face builder inserts before full stops do not matter**, at 192 or at 512 tokens (0.2 pp).
 
 To keep the size honest in both directions: after the swap AP-OOD is still far ahead of mean-pooled Mahalanobis on Daily Mail (0.867 against 0.624), CNN is detected at 0.995 either way, and the effect concerns one of the paper's four OOD sets.
@@ -52,12 +52,31 @@ The detectors are frozen. Only the text changes, and only documents whose first 
 - Daily Mail AUROC falls from 0.965 to 0.867 when `'...'` becomes `"..."` (9.9 pp, interval 8.6 to 11.1), and FPR95 rises from about 16% to about 54%. With both swaps at once the mixture AUROC is 0.574.
 - A control without any edited text: the 84 Daily Mail articles that have no speech marks in the input are detected at 0.88. The 616 that have them are detected at 0.97 as released and at 0.87 after the swap.
 - Attention attribution (`results/quotes/attribution_R4.json`, 300 pairs per split): opening quote tokens make up 1.5% of positions in BBC articles and 1.2% in Daily Mail. After the BBC swap the error-weighted attention on them rises from 2.1 times their share of positions to between 12.7 and 17.8 times across the three seeds (from 3.1% of the weighted attention to between 19.0% and 26.7%). After the Daily Mail swap it falls from between 5.8 and 9.9 times to 1.7 times (from between 6.8% and 11.5% to 2.0%).
-- The effect grows with scale. After the swap, arm A rejects 11% of the changed BBC articles on R0, 18% on R1, 53% on R2, 70% on R3 and 63% on R4.
+- The effect grows with training data from R0 to R3 (11% on R0, 18% on R1, 53% on R2, 70% on R3) and stays high on R4 (63%).
 - On 300 of the changed articles Pegasus-XSum writes a word-for-word identical summary for 58%, the overlap with the reference summary is 0.394 before and after, and the detector rejects articles whose summary stayed identical nearly as often as the others (58% against 64%, a difference within noise).
 - For arm B the BBC side is not specific to quotes: the semicolon placebo reaches 43% against 55% for the swap. Its Daily Mail side behaves like arm A (0.966 to 0.875).
 - Mean-pooled Mahalanobis rejects none of the variants more than 4% of the time. Its Daily Mail AUROC drops 3.9 pp under the swap.
 - Removing the builder's spaces changes mixture AUROC by -0.17 pp (interval -0.39 to +0.06), although a count of that token alone would reach 0.92.
 - AP-OOD with outlier exposure (3,000 C4 documents, far from upstream's settings, a contrast only) keeps its Daily Mail AUROC under the swap (0.995 to 0.990) but rejects 42 to 94% of the reset BBC articles depending on the seed, and 53% after the curly-double placebo alone, so it reacts to the marks in general. With 1,200 training documents (R0) the same detector is unaffected (5.0% rejected before and after).
+
+### Added after the plan (exploratory checks and deviations)
+
+The three pre-planned verdicts from `PLAN.md` rest only on the planned analyses on the decision rung R4: optimizer coupling dies (`B minus A = 0.0 pp`), the quote-style effect survives for arm A (BBC `"` to `'` and Daily Mail `'` to `"`), and builder spaces do not matter (`-0.17 pp`).
+
+The following checks were added on 8 Dec 2026 after seeing the initial ladder and quote runs, to test mechanism, specificity and confounders; none changes a pre-planned verdict:
+
+- **Ladder controls:** `R3epoch` (upstream's epoch sampler at batch 64) and `R3cpu` (CPU vs MPS), to separate sampler, device and batch between R3 and R4.
+- **Placebo and folding variants:** curly double quotes, curly single quotes, marks deleted, commas to semicolons (paragraph and document versions), and folding leftover Daily Mail curly apostrophes (`dm_test_rep_s2d_fold`). The decomposition of the BBC rise into quote convention vs generic punctuation fragility is therefore post-hoc.
+- **Daily Mail natural control:** splitting released Daily Mail test articles by whether speech marks appear inside the 512-token input (`n = 84` without vs `n = 616` with).
+- **Attention attribution:** error-weighted attention on opening quote tokens (`results/quotes/attribution_R0.json` through `attribution_R4.json`).
+- **Pegasus-XSum summary check:** generating summaries on 300 swapped BBC articles and measuring exact match and overlap against the reference (`results/quotes/summary_check.json`).
+- **Intermediate quote rungs and threshold checks:** scoring the quote test on R1, R2 and R3 in addition to the planned R0 and R4, plus the exact-5%-on-test threshold and calibration-resampled interval.
+
+**Deviations from `PLAN.md`:**
+
+- **Outlier-exposure contrast scored on test:** `PLAN.md` states that exploratory work is scored on validation documents only and lists `AP-OOD-OE` with C4 as a plan extra for the quote test. In execution, `R0oe` and `R3oe` were scored on the test-set variants through the same `score_variants.py` pipeline as arms A and B, rather than on validation documents. The OE contrast enters no pre-planned verdict.
+- **Omitted plan extras:** the validation map over `(beta*init_std, beta*lr)` and the beta-free parameterisation were not run.
+- **Batch size on R4:** R4 ran at batch 192 on CPU (the largest batch that stayed under the 5 GB memory cap) rather than the target 256.
 
 ## Recompute the headline numbers without training
 
@@ -108,22 +127,28 @@ git clone https://github.com/ml-jku/ap-ood && git -C ap-ood checkout 50dd0ba60f7
 uv pip install --python .venv/bin/python ./ap-ood
 ```
 
-I used Python 3.13 and the exact package versions pinned in `requirements.txt` (torch 2.15.0, transformers 5.27.0, datasets 5.2.0, sentencepiece 0.2.3, protobuf 7.36.2, numpy 2.5.5 and scipy 1.18.1). Below, `PY` stands for `nice -n 10 env OMP_NUM_THREADS=3 .venv/bin/python`. The scripts stop cleanly and resume; rerun a command until it reports that nothing is left.
+I used Python 3.13 and the exact package versions pinned in `requirements.txt` (torch 2.15.0, transformers 5.27.0, datasets 5.2.0, sentencepiece 0.2.3, protobuf 7.36.2, numpy 2.5.5 and scipy 1.18.1). To run the entire pipeline with one command after installing `.venv`, execute `bash run_all.sh`.
+
+Below are the individual steps (`PY` stands for `nice -n 10 env OMP_NUM_THREADS=3 .venv/bin/python`). The scripts stop cleanly and resume; rerun a command until it reports that nothing is left.
 
 Data, embeddings and the ladder:
 
 ```bash
+PY() { nice -n 10 env OMP_NUM_THREADS=3 .venv/bin/python "$@"; }
+
 PY src/data.py
-# for S in cal xsum_test cnn_test dm_test:
-PY src/embed.py --manifest cache/manifest/S.jsonl --max-len 192 --batch-docs 32 --out cache/emb/L192/S
-PY src/embed.py --manifest cache/manifest/S.jsonl --max-len 512 --batch-docs 16 --out cache/emb/L512/S
+for S in cal xsum_test cnn_test dm_test; do
+  PY src/embed.py --manifest "cache/manifest/${S}.jsonl" --max-len 192 --batch-docs 32 --out "cache/emb/L192/${S}"
+  PY src/embed.py --manifest "cache/manifest/${S}.jsonl" --max-len 512 --batch-docs 16 --out "cache/emb/L512/${S}"
+done
 PY src/embed.py --manifest cache/manifest/train.jsonl --max-len 192 --batch-docs 32 --limit 1200 --out cache/emb/L192/train
 PY src/embed.py --manifest cache/manifest/train.jsonl --max-len 512 --batch-docs 16 --out cache/emb/L512/train
 PY src/check_padded.py compare --max-len 192 --batch 64 --batches 3 --out results/ladder/padded_check_L192.json
 PY src/check_padded.py compare --max-len 512 --batch 16 --batches 2 --out results/ladder/padded_check_L512.json
 PY src/fit.py --rung R0 --arms A B C --seeds 0 1 2 --device mps --maha
-# for R in R1 R2 R3:
-PY src/fit.py --rung R --arms A B C --seeds 0 1 2 --device mps --padded --maha
+for R in R1 R2 R3; do
+  PY src/fit.py --rung "$R" --arms A B C --seeds 0 1 2 --device mps --padded --maha
+done
 PY src/fit.py --rung R4 --arms A B C --seeds 0 1 2 --batch 192 --device cpu --padded --maha
 PY src/fit.py --rung R3 --label R3epoch --sampler epoch --arms A B --seeds 0 1 2 --device mps --padded
 PY src/fit.py --rung R3 --label R3cpu --arms B --seeds 0 --device cpu --padded
@@ -135,14 +160,19 @@ Quote test:
 ```bash
 PY src/variants.py
 PY src/cue_stats.py
-# for V in cnn_test_rep dm_test_rep cnn_test_rep_s2d dm_test_rep_s2d dm_test_rep_s2d_fold xsum_test_d2s
-#          xsum_test_dcurly xsum_test_scurly xsum_test_nomarks xsum_test_semi xsum_test_semi_doc, and L in 192 512:
-PY src/embed.py --manifest cache/manifest/variants/V.LL.jsonl --max-len L --out cache/emb/LL/variants/V
+for L in 192 512; do
+  for V in cnn_test_rep dm_test_rep cnn_test_rep_s2d dm_test_rep_s2d dm_test_rep_s2d_fold xsum_test_d2s \
+           xsum_test_dcurly xsum_test_scurly xsum_test_nomarks xsum_test_semi xsum_test_semi_doc; do
+    PY src/embed.py --manifest "cache/manifest/variants/${V}.L${L}.jsonl" --max-len "$L" --out "cache/emb/L${L}/variants/${V}"
+  done
+done
 OMP_NUM_THREADS=1 .venv/bin/python src/score_variants.py --rung R0
-# for R in R1 R2 R3 R4:
-PY src/score_variants.py --rung R --batch-docs 4
-# for R in R0 R1 R2 R3 R4:
-PY src/attribution.py --rung R
+for R in R1 R2 R3 R4; do
+  PY src/score_variants.py --rung "$R" --batch-docs 4
+done
+for R in R0 R1 R2 R3 R4; do
+  PY src/attribution.py --rung "$R"
+done
 PY src/summary_check.py generate --device cpu --batch-docs 1
 PY src/summary_check.py report
 ```
@@ -164,6 +194,6 @@ PY src/quote_stats.py
 
 - `PLAN.md`: question, ladder and criteria, written locally before the runs.
 - `VERIFY.md`: what I checked, concrete examples, limits.
-- `requirements.txt` and `LICENSE`: pinned Python dependencies and MIT license.
+- `run_all.sh`, `requirements.txt` and `LICENSE`: one-command full rebuild script, pinned Python dependencies and MIT license.
 - `src/`: `spot_check.py` (stdlib-only check), `data.py` (manifests), `embed.py` (encoder), `aplib.py` and `fit.py` (training and scoring), `ladder_stats.py`, `variants.py` (repair and quote edits), `cue_stats.py`, `score_variants.py`, `quote_stats.py`, `attribution.py`, `summary_check.py`, `oe_contrast.py`, `check_padded.py`, and `test_period_offsets.json.gz` (positions of the builder's inserted spaces).
 - `results/ladder/` and `results/quotes/`: per-document score files and the summaries computed from them.
