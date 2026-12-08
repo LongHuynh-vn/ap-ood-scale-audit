@@ -1,0 +1,148 @@
+{
+ "n_chosen": 300,
+ "n_summarised": 300,
+ "model": "google/pegasus-xsum",
+ "generation": "model defaults, input truncated at 512 tokens",
+ "store_sha256": "a0909e66e9d206dbef9b2fe84b804d9da00707efd45dcc30fa69cbb727f2a197",
+ "identical_summaries": {
+  "mean": 0.58,
+  "ci95": [
+   0.5266666666666666,
+   0.6366666666666667
+  ]
+ },
+ "between_the_two_summaries": {
+  "unigram_f1": {
+   "mean": 0.9019681892144535,
+   "ci95": [
+    0.882411665776827,
+    0.9207584410163575
+   ]
+  },
+  "lcs_f1": {
+   "mean": 0.8893938380029381,
+   "ci95": [
+    0.8679311984991196,
+    0.9114314642192226
+   ]
+  }
+ },
+ "against_the_reference": {
+  "unigram_f1_released": {
+   "mean": 0.464272548381404,
+   "ci95": [
+    0.443363192438383,
+    0.4851057043705303
+   ]
+  },
+  "unigram_f1_reset": {
+   "mean": 0.46569151078117993,
+   "ci95": [
+    0.44578479944042965,
+    0.48626146973436746
+   ]
+  },
+  "lcs_f1_released": {
+   "mean": 0.39406457070829165,
+   "ci95": [
+    0.3727072593269591,
+    0.4157523631271143
+   ]
+  },
+  "lcs_f1_reset": {
+   "mean": 0.3942813724108061,
+   "ci95": [
+    0.3733028202783499,
+    0.41558605620310024
+   ]
+  }
+ },
+ "reset_minus_released_against_the_reference": {
+  "unigram_f1": {
+   "mean": 0.0014189623997758567,
+   "ci95": [
+    -0.004451525878315186,
+    0.007010082370120461
+   ]
+  },
+  "lcs_f1": {
+   "mean": 0.00021680170251441218,
+   "ci95": [
+    -0.006133886230760952,
+    0.006509574261641529
+   ]
+  }
+ },
+ "detectors": {
+  "A": {
+   "rung": "R4",
+   "seeds": 3,
+   "rejected_before": 0.026666666666666665,
+   "rejected_after": 0.6055555555555555,
+   "rejected_after_where_summary_identical": {
+    "mean": 0.5823754789272031,
+    "ci95": [
+     0.5229885057471264,
+     0.6379310344827587
+    ]
+   },
+   "rejected_after_where_summary_changed": {
+    "mean": 0.6375661375661377,
+    "ci95": [
+     0.566137566137566,
+     0.7063492063492065
+    ]
+   },
+   "difference_changed_minus_identical": {
+    "mean": 0.055190658638934575,
+    "ci95": [
+     -0.03678096882003987,
+     0.14608151868023628
+    ]
+   },
+   "identical_summaries_among_rejected_by_most_seeds": 0.5614973262032086,
+   "identical_summaries_among_the_rest": 0.6106194690265486,
+   "pair_unigram_f1_among_rejected_by_most_seeds": 0.892779368420957,
+   "pair_unigram_f1_among_the_rest": 0.9171744678727181,
+   "lcs_f1_against_reference_change_among_rejected_by_most_seeds": 0.002329485280626004,
+   "lcs_f1_against_reference_change_among_the_rest": -0.0032794091745375143
+  },
+  "B": {
+   "rung": "R4",
+   "seeds": 3,
+   "rejected_before": 0.06111111111111111,
+   "rejected_after": 0.5044444444444444,
+   "rejected_after_where_summary_identical": {
+    "mean": 0.5057471264367817,
+    "ci95": [
+     0.4540229885057471,
+     0.5593869731800766
+    ]
+   },
+   "rejected_after_where_summary_changed": {
+    "mean": 0.5026455026455026,
+    "ci95": [
+     0.43650793650793646,
+     0.5687830687830688
+    ]
+   },
+   "difference_changed_minus_identical": {
+    "mean": -0.0031016237912790956,
+    "ci95": [
+     -0.08624734381640459,
+     0.08265154216574504
+    ]
+   },
+   "identical_summaries_among_rejected_by_most_seeds": 0.5838926174496645,
+   "identical_summaries_among_the_rest": 0.5761589403973509,
+   "pair_unigram_f1_among_rejected_by_most_seeds": 0.8887553297696122,
+   "pair_unigram_f1_among_the_rest": 0.9150060438984362,
+   "lcs_f1_against_reference_change_among_rejected_by_most_seeds": 0.005243699128272498,
+   "lcs_f1_against_reference_change_among_the_rest": -0.004743514300385951
+  }
+ },
+ "scores_file": {
+  "name": "R4_scores.npz",
+  "sha256": "40982f2a37b72c9b06ee989da81f8dced9b4c7dac36fedaaac85a2b946985798"
+ }
+}

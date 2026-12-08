@@ -1,0 +1,7 @@
+.venv/
+ap-ood/
+cache/
+__pycache__/
+*.pyc
+*.pt
+.DS_Store

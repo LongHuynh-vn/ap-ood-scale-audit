@@ -1,0 +1,63 @@
+{
+ "max_len": 192,
+ "batch": 64,
+ "n_batches": 3,
+ "reference": "upstream APOOD on the CPU",
+ "arms": {
+  "A": {
+   "reference_max_abs": {
+    "loss": 8.056719779968262,
+    "grad": 0.003953099716454744,
+    "score": 8.169322967529297
+   },
+   "max_abs_diff": {
+    "padded_cpu": {
+     "loss": 0.0,
+     "grad": 0.0,
+     "grad_rel": 0.0,
+     "score": 0.0
+    },
+    "upstream_mps": {
+     "loss": 9.5367431640625e-07,
+     "grad": 6.28642737865448e-09,
+     "grad_rel": 2.2628609703248414e-06,
+     "score": 9.5367431640625e-07
+    },
+    "padded_mps": {
+     "loss": 9.5367431640625e-07,
+     "grad": 6.868503987789154e-09,
+     "grad_rel": 2.1790513047572546e-06,
+     "score": 9.5367431640625e-07
+    }
+   }
+  },
+  "B": {
+   "reference_max_abs": {
+    "loss": 1.383821725845337,
+    "grad": 0.00028747558826580644,
+    "score": 1.3846453428268433
+   },
+   "max_abs_diff": {
+    "padded_cpu": {
+     "loss": 0.0,
+     "grad": 0.0,
+     "grad_rel": 0.0,
+     "score": 0.0
+    },
+    "upstream_mps": {
+     "loss": 1.1920928955078125e-07,
+     "grad": 4.5838532969355583e-10,
+     "grad_rel": 1.598278932654107e-06,
+     "score": 1.1920928955078125e-07
+    },
+    "padded_mps": {
+     "loss": 1.1920928955078125e-07,
+     "grad": 4.802132025361061e-10,
+     "grad_rel": 1.671853973586531e-06,
+     "score": 1.1920928955078125e-07
+    }
+   }
+  }
+ },
+ "peak_footprint_mb": 1990.0
+}
